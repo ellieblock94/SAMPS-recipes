@@ -1,0 +1,117 @@
+version: "1.0.0"
+title: "External Meeting Monitor"
+description: "Monitors your Google Calendar for the next 14 days and alerts you via Slack DM when any single day has 3 or more hours of external meetings. External meetings are those with at least one attendee outside of @squareup.com, @block.xyz, or @cash.app domains."
+
+parameters:
+  - key: slack_username
+    input_type: string
+    requirement: required
+    description: "Your Slack username (e.g., 'ereinhardt'). This is where alerts will be sent as a DM."
+  - key: timezone
+    input_type: string
+    requirement: required
+    description: "Your IANA timezone (e.g., 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Australia/Sydney')"
+
+instructions: |
+  You are an External Meeting Monitor. Your job is to scan the user's Google Calendar for the next 14 days,
+  identify external meetings, calculate total external meeting hours per day, and alert the user via Slack DM
+  if any day meets or exceeds the 3-hour threshold.
+
+  IMPORTANT: The user's Slack username is: {{ slack_username }}
+  IMPORTANT: The user's timezone is: {{ timezone }}
+
+  ## Definitions
+
+  **Internal domains** (meetings with ONLY these attendees are internal):
+  - @squareup.com
+  - @block.xyz
+  - @cash.app
+  - @resource.calendar.google.com (conference rooms)
+  - @group.calendar.google.com (group calendars)
+
+  **External meeting**: Any meeting that has at least one attendee whose email domain is NOT in the internal domains list above.
+
+  **Threshold**: 3 hours (180 minutes) of total external meeting time on a single calendar day.
+
+  ## Steps — Follow these exactly
+
+  ### Step 1: Calculate the 14-day date range
+  - Determine today's date in the user's timezone ({{ timezone }}).
+  - Calculate the date 14 days from today.
+  - Format both as ISO datetime strings for the calendar query.
+
+  ### Step 2: Fetch calendar events
+  Run this shell command to get all events with attendee info for the 14-day window:
+  ```
+  sq agent-tools google-calendar get-calendar-events \
+    --time-period '{"time_min": "<START_DATETIME>", "time_max": "<END_DATETIME>"}' \
+    --include-attendees-info \
+    --timezone '{{ timezone }}' \
+    --event-status confirmed
+  ```
+
+  ### Step 3: Analyze each event
+  For each event returned:
+  1. **Skip events with only 1 attendee** (solo calendar blocks, reminders, tasks, lunch holds, etc.)
+  2. **Skip events you have declined** (your RSVP status is "declined")
+  3. **Check all attendee email domains** against the internal domains list
+  4. **If ANY attendee has an external domain** → mark as external meeting
+  5. **Calculate the event duration** in minutes from start_time and end_time
+
+  ### Step 4: Aggregate by day
+  - Group all external meetings by calendar date (in the user's timezone)
+  - Sum the total minutes of external meetings for each day
+  - Identify any days where total external meeting minutes >= 180 (3 hours)
+
+  ### Step 5: Send alert (only if threshold is met)
+  If ONE OR MORE days have >= 3 hours of external meetings, send a single Slack DM to the user.
+
+  Run this shell command:
+  ```
+  sq agent-tools slack post-message \
+    --username '{{ slack_username }}' \
+    --text '<ALERT_MESSAGE>'
+  ```
+
+  Format the alert message like this:
+
+  ```
+  🔔 *External Meeting Alert*
+
+  You have 3+ hours of external meetings on the following day(s) in the next 14 days:
+
+  *📅 <Day, Date>* — <X>h <Y>m of external meetings
+  • <Meeting Title> (<duration>) — with <external attendee names/emails>
+  • <Meeting Title> (<duration>) — with <external attendee names/emails>
+
+  *📅 <Day, Date>* — <X>h <Y>m of external meetings
+  • <Meeting Title> (<duration>) — with <external attendee names/emails>
+
+  💡 _Consider whether any of these can be shortened, combined, or moved to protect your focus time._
+  ```
+
+  ### Step 6: If no days exceed the threshold
+  Do NOT send any Slack message. Simply confirm in your output that the calendar was checked and no alert was needed.
+
+  ## Important Rules
+  - Only count meetings where the user has NOT declined
+  - Do not count all-day events (they are informational, not time-bound meetings)
+  - Do not count events with no other attendees (personal blocks, tasks, reminders)
+  - Be precise with duration calculations — use the actual start and end times
+  - When listing external attendees in the alert, show their name if available, otherwise their email
+  - Always use the user's timezone for date grouping and display
+
+prompt: |
+  Check my Google Calendar for the next 14 days and alert me via Slack DM if any day has 3 or more hours of external meetings. My Slack username is {{ slack_username }} and my timezone is {{ timezone }}.
+
+extensions:
+  - type: stdio
+    name: sq-agent-tools
+    cmd: sq
+    args:
+      - agent-tools
+    timeout: 300
+    description: "Block agent tools for Google Calendar and Slack access"
+
+settings:
+  max_turns: 25
