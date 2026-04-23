@@ -20,7 +20,54 @@ Reusable [Goose](https://github.com/aaif-goose/goose) automations for the **Sale
 - Sends you a **Slack DM alert** if any single day has **≥ 3 hours** of external meeting time
 - Smart filtering: skips declined meetings, all-day events, solo calendar blocks, and conference rooms
 
-### Setup (one-time, ~2 minutes)
+### What the alert looks like
+
+> 🔔 **External Meeting Alert**
+>
+> You have 3+ hours of external meetings on the following day(s) in the next 14 days:
+>
+> **📅 Thursday, April 24** — 3h 30m of external meetings
+> • Vendor Sync (60m) — with jane@acme.com
+> • Partner Review (90m) — with bob@partner.co, alice@partner.co
+> • Client Check-in (60m) — with sam@client.org
+>
+> 💡 *Consider whether you need to add a few blocks to your calendar to avoid over-booking.*
+
+If no day exceeds the threshold, **no message is sent** — zero noise!
+
+---
+
+### Choose your setup method
+
+| | Google Apps Script (⭐ Recommended) | Goose Recipe |
+|---|---|---|
+| **Runs in** | Google Cloud — always on | Your laptop via Goose Desktop |
+| **Requires app open?** | ❌ No — fully cloud-hosted | ✅ Yes — Goose Desktop must be running |
+| **Setup time** | ~5 minutes | ~2 minutes |
+| **Best for** | Set-and-forget reliability | Goose power users |
+
+---
+
+### Option A: Google Apps Script (⭐ Recommended)
+
+Runs entirely in Google's cloud — no apps to keep open, no laptop dependency.
+
+**👉 [Full setup guide →](./apps-script/SETUP.md)**
+
+Quick overview:
+1. Create a Slack webhook ([instructions in setup guide](./apps-script/SETUP.md#step-1-create-a-slack-webhook-one-time-2-min))
+2. Go to [script.google.com](https://script.google.com) → New project
+3. Paste the code from [`ExternalMeetingMonitor.gs`](./apps-script/ExternalMeetingMonitor.gs)
+4. Update the CONFIG with your Slack webhook URL and timezone
+5. Run `setup` → authorize → done!
+
+---
+
+### Option B: Goose Recipe
+
+Runs via Goose Desktop on your machine. Requires Goose to be open (even minimized).
+
+> 💡 **Tip:** Add Goose to your Login Items (System Settings → General → Login Items) so it auto-launches.
 
 #### Prerequisites
 - [Goose Desktop](https://github.com/aaif-goose/goose) installed
@@ -28,21 +75,17 @@ Reusable [Goose](https://github.com/aaif-goose/goose) automations for the **Sale
 
 #### Step 1: Run the recipe
 
-**Option A — Recipe link (recommended):**
-
-Copy and paste this into Goose Desktop or CLI:
+**Recipe link (copy into Goose Desktop or CLI):**
 ```
 https://github.com/ellieblock94/SAMPS-recipes/blob/main/recipes/external-meeting-monitor.yaml
 ```
 
-**Option B — CLI:**
+**Or via CLI:**
 ```bash
 goose recipe run https://github.com/ellieblock94/SAMPS-recipes/blob/main/recipes/external-meeting-monitor.yaml
 ```
 
 #### Step 2: Enter your parameters
-
-When prompted, provide:
 
 | Parameter | Description | Example |
 |-----------|-------------|---------|
@@ -66,9 +109,7 @@ When prompted, provide:
 
 </details>
 
-#### Step 3: Schedule it (recommended)
-
-For ongoing monitoring, schedule the recipe to run **3 times daily**:
+#### Step 3: Schedule it
 
 **In Goose Desktop:**
 1. Open the sidebar → **Scheduler** → **Create Schedule**
@@ -81,8 +122,6 @@ For ongoing monitoring, schedule the recipe to run **3 times daily**:
 | Midday check | `0 12 * * *` | 12:00 PM daily |
 | End of day check | `0 17 * * *` | 5:00 PM daily |
 
-> ⏰ **Note:** Cron times are in **your local machine's timezone**. If your laptop is set to ET, `0 8 * * *` = 8:00 AM ET.
-
 **Via CLI:**
 ```bash
 goose schedule add --schedule-id ext-meetings-morning --cron "0 8 * * *" --recipe-source https://github.com/ellieblock94/SAMPS-recipes/blob/main/recipes/external-meeting-monitor.yaml
@@ -91,23 +130,6 @@ goose schedule add --schedule-id ext-meetings-midday --cron "0 12 * * *" --recip
 
 goose schedule add --schedule-id ext-meetings-eod --cron "0 17 * * *" --recipe-source https://github.com/ellieblock94/SAMPS-recipes/blob/main/recipes/external-meeting-monitor.yaml
 ```
-
-### What the alert looks like
-
-When triggered, you'll get a Slack DM like this:
-
-> 🔔 **External Meeting Alert**
->
-> You have 3+ hours of external meetings on the following day(s) in the next 14 days:
->
-> **📅 Thursday, April 24** — 3h 30m of external meetings
-> • Vendor Sync (60m) — with jane@acme.com
-> • Partner Review (90m) — with bob@partner.co, alice@partner.co
-> • Client Check-in (60m) — with sam@client.org
->
-> 💡 *Consider whether you need to add a few blocks to your calendar to avoid over-booking.*
-
-If no day exceeds the threshold, **no message is sent** — no noise!
 
 ---
 
@@ -126,6 +148,9 @@ Have an idea for a new recipe? Open a PR or reach out in the team Slack channel.
 ```
 SAMPS-recipes/
 ├── README.md
+├── apps-script/
+│   ├── ExternalMeetingMonitor.gs    ← Google Apps Script (recommended)
+│   └── SETUP.md                     ← Step-by-step setup guide
 └── recipes/
-    └── external-meeting-monitor.yaml
+    └── external-meeting-monitor.yaml ← Goose recipe (alternative)
 ```
