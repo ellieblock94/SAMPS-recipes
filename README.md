@@ -105,7 +105,7 @@ When triggered, you'll get a Slack DM like this:
 > • Partner Review (90m) — with bob@partner.co, alice@partner.co
 > • Client Check-in (60m) — with sam@client.org
 >
-> 💡 *Consider whether any of these can be shortened, combined, or moved to protect your focus time.*
+> 💡 *Consider whether you need to add a few blocks to your calendar to avoid over-booking.*
 
 If no day exceeds the threshold, **no message is sent** — no noise!
 
